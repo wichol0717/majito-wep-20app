@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { ChangeEvent } from 'react';
 import { InstallPrompt } from './components/InstallPrompt';
-import { supabase } from './lib/supabaseClient';
+import { supabase } from './lib/supabaseInit';
 
 interface Producto {
   id: number;
