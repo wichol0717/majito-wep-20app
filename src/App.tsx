@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { ChangeEvent } from 'react';
 import { InstallPrompt } from './components/InstallPrompt';
+import { supabase } from './lib/supabaseClient';
 
 interface Producto {
   id: number;
@@ -87,15 +88,26 @@ export default function App() {
   const [bookingData, setBookingData] = useState<{date: string, package: string}>({ date: '', package: '' });
   const [giftProduct, setGiftProduct] = useState<Producto | null>(null);
   const [giftQuantity, setGiftQuantity] = useState<number>(1);
+  const [productos, setProductos] = useState<Producto[]>([]);
 
-  const productos: Producto[] = [
-    { id: 1, nombre: 'Triple Chocolate', precio: 450, img: 'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=400&q=80', categoria: 'Pasteles', descripcion: 'Delicioso pastel con tres capas de chocolate amargo, leche y blanco.' },
-    { id: 2, nombre: 'Sea Salt', precio: 50, img: 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?w=400&q=80', categoria: 'Cupcakes', descripcion: 'Cupcake suave con un toque de sal marina y caramelo artesanal.' },
-    { id: 3, nombre: 'Walnut Chip', precio: 420, img: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&q=80', categoria: 'Pasteles', descripcion: 'Pastel esponjoso con trozos de nuez y chispas de chocolate premium.' },
-    { id: 4, nombre: 'Peanut Butter', precio: 35, img: 'https://images.unsplash.com/photo-1509482560494-4126f8249959?w=400&q=80', categoria: 'Galletas', descripcion: 'Galleta crujiente de mantequilla de maní hecha al horno tradicional.' }
-  ];
+  useEffect(() => {
+    const fetchProductos = async () => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('activo', 'SI');
 
-  const categorias = ['Todos', 'Pasteles', 'Cupcakes', 'Galletas'];
+      if (error) {
+        console.error("Error al cargar productos:", error);
+      } else {
+        setProductos(data || []);
+      }
+    };
+
+    fetchProductos();
+  }, []);
+
+  const categorias = ['Todos', ...Array.from(new Set(productos.map(p => p.categoria)))];
   const totalItems = Object.values(quantities).reduce((acc, curr) => acc + curr, 0);
 
   const getDaysInMonth = (date: Date) => {
@@ -122,6 +134,19 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleConfirmBooking = () => {
+    if (!buyerName || !buyerPhone || !honoreeAddress || !bookingData.package || !bookingData.date) {
+      alert("Por favor, completa todos los campos del formulario.");
+      return;
+    }
+
+    const message = `Hola, quiero solicitar una reserva:\n\nCliente: ${buyerName}\nTeléfono: ${buyerPhone}\nDirección: ${honoreeAddress}\nPaquete: ${bookingData.package} personas\nFecha: ${bookingData.date}`;
+    const phoneNumber = "5217831450929";
+    window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, '_blank');
+    
+    closeBooking();
+  };
+
   return (
     <div style={{ minHeight: '100vh', backgroundColor: 'var(--color-crema)', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 0 120px 0' }}>
       <style>
@@ -138,8 +163,8 @@ export default function App() {
           <p style={{ color: 'var(--color-mocha)', fontSize: '16px', fontStyle: 'italic', margin: 0 }}>Horneando sueños</p>
         </div>
         <button onClick={() => setIsBookingOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
-           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--color-pink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-           <span style={{ color: 'var(--color-pink)', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '1px' }}>eventos</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--color-pink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          <span style={{ color: 'var(--color-pink)', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '1px' }}>eventos</span>
         </button>
       </div>
 
@@ -180,6 +205,7 @@ export default function App() {
       {giftProduct && (
         <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(255, 242, 230, 0.95)', zIndex: 4000, display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '20px', overflowY: 'auto' }}>
           <div style={{ backgroundColor: 'var(--color-sunset)', padding: '20px', borderRadius: '30px', border: '1.5px solid var(--color-pink)', width: '100%', maxWidth: '350px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <img src={giftProduct.img} style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '20px', marginBottom: '5px' }} alt={giftProduct.nombre} />
             <h2 style={{ color: 'var(--color-pink)', textAlign: 'center', margin: 0 }}>Regalar {giftProduct.nombre}</h2>
             <input className="majito-input" placeholder="Tu Nombre" value={buyerName} onChange={(e: ChangeEvent<HTMLInputElement>) => setBuyerName(e.target.value)} />
             <input className="majito-input" placeholder="Tu WhatsApp" value={buyerPhone} onChange={(e: ChangeEvent<HTMLInputElement>) => setBuyerPhone(e.target.value)} />
@@ -227,7 +253,7 @@ export default function App() {
                     ))}
                 </div>
             </div>
-            <button onClick={closeBooking} style={{ backgroundColor: 'var(--color-pink)', color: 'var(--color-crema)', border: 'none', borderRadius: '10px', padding: '12px', fontWeight: 'bold', cursor: 'pointer' }}>Confirmar Reserva</button>
+            <button onClick={handleConfirmBooking} style={{ backgroundColor: 'var(--color-pink)', color: 'var(--color-crema)', border: 'none', borderRadius: '10px', padding: '12px', fontWeight: 'bold', cursor: 'pointer' }}>Confirmar Reserva</button>
             <button onClick={closeBooking} style={{ background: 'none', border: 'none', color: 'var(--color-orange)', cursor: 'pointer' }}>Cerrar</button>
           </div>
         </div>
